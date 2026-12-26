@@ -54,23 +54,23 @@ export function formatRelativeIST(date: string | Date | null | undefined): strin
 }
 
 export const PIPELINE_STAGES = [
-  { key: "NEW", label: "New Lead", color: "bg-sky-50 text-sky-700 border-sky-200", dot: "bg-sky-500" },
-  { key: "CONTACTED", label: "Contacted", color: "bg-indigo-50 text-indigo-700 border-indigo-200", dot: "bg-indigo-500" },
-  { key: "COUNSELLING", label: "Counselling", color: "bg-violet-50 text-violet-700 border-violet-200", dot: "bg-violet-500" },
-  { key: "APPLIED", label: "Applied", color: "bg-amber-50 text-amber-700 border-amber-200", dot: "bg-amber-500" },
-  { key: "OFFERED", label: "Offered", color: "bg-emerald-50 text-emerald-700 border-emerald-200", dot: "bg-emerald-500" },
-  { key: "ENROLLED", label: "Enrolled", color: "bg-teal-50 text-teal-800 border-teal-200", dot: "bg-teal-600" },
-  { key: "LOST", label: "Lost", color: "bg-rose-50 text-rose-700 border-rose-200", dot: "bg-rose-500" },
+  { key: "NEW", label: "New Lead", color: "bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border-[var(--border-hairline)]", dot: "bg-slate-500" },
+  { key: "CONTACTED", label: "Contacted", color: "bg-[var(--bg-subtle)] text-[var(--ink-primary)] border-[var(--border-strong)]", dot: "bg-slate-700" },
+  { key: "COUNSELLING", label: "Counselling", color: "bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)]", dot: "bg-[#0F766E]" },
+  { key: "APPLIED", label: "Applied", color: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30", dot: "bg-amber-500" },
+  { key: "OFFERED", label: "Offered", color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30", dot: "bg-emerald-500" },
+  { key: "ENROLLED", label: "Enrolled", color: "bg-emerald-600/15 text-emerald-800 dark:text-emerald-300 border-emerald-600/35", dot: "bg-emerald-600" },
+  { key: "LOST", label: "Lost", color: "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30", dot: "bg-rose-500" },
 ] as const;
 
 export const CHANNELS = [
-  { key: "CALL", label: "Voice Call", color: "bg-blue-50 text-blue-700 border-blue-200" },
-  { key: "WHATSAPP", label: "WhatsApp", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  { key: "SMS", label: "SMS", color: "bg-amber-50 text-amber-700 border-amber-200" },
-  { key: "EMAIL", label: "Email", color: "bg-indigo-50 text-indigo-700 border-indigo-200" },
-  { key: "WEB_CHAT", label: "Web Chat", color: "bg-cyan-50 text-cyan-700 border-cyan-200" },
-  { key: "VIDEO", label: "Video Call", color: "bg-purple-50 text-purple-700 border-purple-200" },
-  { key: "WALK_IN", label: "Walk-in", color: "bg-rose-50 text-rose-700 border-rose-200" },
+  { key: "CALL", label: "Voice Call", color: "bg-[var(--bg-subtle)] text-[var(--ink-primary)] border-[var(--border-hairline)]" },
+  { key: "WHATSAPP", label: "WhatsApp", color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30" },
+  { key: "SMS", label: "SMS", color: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30" },
+  { key: "EMAIL", label: "Email", color: "bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)]" },
+  { key: "WEB_CHAT", label: "Web Chat", color: "bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)]" },
+  { key: "VIDEO", label: "Video Call", color: "bg-[var(--bg-subtle)] text-[var(--ink-primary)] border-[var(--border-strong)]" },
+  { key: "WALK_IN", label: "Walk-in", color: "bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border-[var(--border-hairline)]" },
 ] as const;
 
 export function getStageMeta(stage: string) {

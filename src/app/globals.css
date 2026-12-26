@@ -2,21 +2,81 @@
 
 :root {
   color-scheme: light;
+  --bg-canvas: #fafaf7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3f3ee;
+  --bg-muted: #eaeae3;
+  --border-hairline: #e2e2da;
+  --border-strong: #cfcfc5;
+  --ink-primary: #11181c;
+  --ink-secondary: #4a555e;
+  --ink-muted: #717d86;
+  --accent: #0f766e;
+  --accent-hover: #0d5e58;
+  --accent-soft: #ecfdf9;
+  --accent-border: #99f6e4;
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-canvas: #0f1211;
+  --bg-surface: #161a19;
+  --bg-subtle: #1d2220;
+  --bg-muted: #262c29;
+  --border-hairline: #2a312e;
+  --border-strong: #39423e;
+  --ink-primary: #f1f5f3;
+  --ink-secondary: #aeb8b3;
+  --ink-muted: #7d8983;
+  --accent: #14b8a6;
+  --accent-hover: #2dd4bf;
+  --accent-soft: rgba(15, 118, 110, 0.18);
+  --accent-border: rgba(20, 184, 166, 0.35);
 }
 
 html,
 body {
-  background-color: #f6f7f9;
-  color: #0f172a;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
   font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+.surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+}
+
+.surface-subtle {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
 }
 
 .no-copy {
   -webkit-user-select: none;
   -moz-user-select: none;
   user-select: none;
+}
+
+.motion-enter {
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-enter,
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Zero-egress print deterrence */
@@ -44,9 +104,6 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--border-strong);
+  border-radius: 4px;
 }

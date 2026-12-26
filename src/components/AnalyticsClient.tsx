@@ -35,7 +35,7 @@ interface AnalyticsData {
   }>;
 }
 
-const STAGE_COLORS = ["#0ea5e9", "#6366f1", "#8b5cf6", "#f59e0b", "#10b981", "#0d9488", "#f43f5e"];
+const STAGE_COLORS = ["#64748b", "#475569", "#0F766E", "#d97706", "#059669", "#047857", "#dc2626"];
 
 export function AnalyticsClient() {
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -53,37 +53,70 @@ export function AnalyticsClient() {
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800">
-        {error}
+      <div className="rounded-[8px] border border-rose-500/30 bg-rose-500/10 p-4 text-[13px] text-rose-700 dark:text-rose-300 flex items-center gap-2">
+        <AlertTriangle className="h-4 w-4 shrink-0" />
+        <span>{error}</span>
       </div>
     );
   }
+
   if (!data) {
-    return <div className="py-12 text-center text-sm text-slate-500">Computing funnel analytics…</div>;
+    return (
+      <div className="space-y-4" aria-busy="true">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="surface h-24 animate-pulse" />
+          ))}
+        </div>
+        <div className="grid lg:grid-cols-2 gap-4">
+          <div className="surface h-72 animate-pulse" />
+          <div className="surface h-72 animate-pulse" />
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Pipeline Leads" value={data.totalStudents} icon={<Users className="h-4 w-4 text-indigo-600" />} />
-        <StatCard label="Enrolled Students" value={`${data.enrolled} (${data.conversionRate}%)`} icon={<TrendingUp className="h-4 w-4 text-emerald-600" />} />
-        <StatCard label="Tamper-Evident Logs" value={data.security.auditCount} icon={<ShieldCheck className="h-4 w-4 text-emerald-600" />} />
-        <StatCard label="Blocks / Rate Flags" value={`${data.security.blockedCount} / ${data.security.rateFlagCount}`} icon={<AlertTriangle className="h-4 w-4 text-rose-600" />} />
+    <div className="space-y-4">
+      {/* Clean KPI Row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatCard
+          label="Total Pipeline Leads"
+          value={data.totalStudents}
+          icon={<Users className="h-4 w-4 text-[#0F766E]" />}
+        />
+        <StatCard
+          label="Enrolled (Conversion)"
+          value={`${data.enrolled} (${data.conversionRate}%)`}
+          icon={<TrendingUp className="h-4 w-4 text-emerald-600" />}
+        />
+        <StatCard
+          label="Hash-Chained Audit Rows"
+          value={data.security.auditCount}
+          icon={<ShieldCheck className="h-4 w-4 text-[#0F766E]" />}
+        />
+        <StatCard
+          label="Blocks / Rate Flags"
+          value={`${data.security.blockedCount} / ${data.security.rateFlagCount}`}
+          icon={<AlertTriangle className="h-4 w-4 text-amber-600" />}
+        />
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Funnel Chart */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-bold text-slate-900">Admission Funnel by Stage</h2>
-          <p className="text-[11px] text-slate-500 mb-4">Aggregate counts across all assigned counsellors</p>
-          <div className="h-64">
+      {/* Funnel + Channel Mix */}
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="surface p-4">
+          <div className="mb-3">
+            <h2 className="text-[14px] font-semibold">Admission Funnel</h2>
+            <p className="text-[12px] text-[var(--ink-muted)]">Aggregate counts by pipeline stage</p>
+          </div>
+          <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.funnel} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="stage" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} />
+              <BarChart data={data.funnel} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-hairline)" />
+                <XAxis dataKey="stage" tick={{ fontSize: 11, fill: "var(--ink-muted)" }} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--ink-muted)" }} />
                 <Tooltip />
-                <Bar dataKey="count" radius={[6, 6, 0, 0]}>
+                <Bar dataKey="count" radius={[4, 4, 0, 0]}>
                   {data.funnel.map((entry, idx) => (
                     <Cell key={entry.stage} fill={STAGE_COLORS[idx % STAGE_COLORS.length]} />
                   ))}
@@ -93,39 +126,42 @@ export function AnalyticsClient() {
           </div>
         </div>
 
-        {/* Channel Volume Chart */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-bold text-slate-900">Omnichannel Gateway Volume</h2>
-          <p className="text-[11px] text-slate-500 mb-4">All 7 channels unified into one student timeline</p>
-          <div className="h-64">
+        <div className="surface p-4">
+          <div className="mb-3">
+            <h2 className="text-[14px] font-semibold">Channel Mix (7 Unified Channels)</h2>
+            <p className="text-[12px] text-[var(--ink-muted)]">Touchpoints through the masked gateway</p>
+          </div>
+          <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.channels} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                <XAxis dataKey="channel" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} />
+              <BarChart data={data.channels} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-hairline)" />
+                <XAxis dataKey="channel" tick={{ fontSize: 11, fill: "var(--ink-muted)" }} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--ink-muted)" }} />
                 <Tooltip />
-                <Bar dataKey="count" fill="#0f172a" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="count" fill="#0F766E" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       </div>
 
-      {/* Sources + Consent */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-bold text-slate-900 mb-3">Lead Source Attribution</h2>
+      {/* Sources + DPDP Consent */}
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="surface p-4">
+          <h2 className="text-[14px] font-semibold mb-3">Lead Source Attribution</h2>
           <div className="space-y-2.5">
             {data.sources.map((src) => {
               const pct = data.totalStudents > 0 ? Math.round((src.count / data.totalStudents) * 100) : 0;
               return (
                 <div key={src.source} className="space-y-1">
-                  <div className="flex justify-between text-xs">
-                    <span className="font-medium text-slate-700">{src.source}</span>
-                    <span className="font-mono text-slate-500">{src.count} ({pct}%)</span>
+                  <div className="flex justify-between text-[12px]">
+                    <span className="font-medium">{src.source}</span>
+                    <span className="font-mono text-[var(--ink-muted)]">
+                      {src.count} ({pct}%)
+                    </span>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full bg-indigo-600 rounded-full" style={{ width: `${pct}%` }} />
+                  <div className="h-1.5 rounded-[4px] bg-[var(--bg-muted)] overflow-hidden">
+                    <div className="h-full bg-[#0F766E]" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );
@@ -133,49 +169,58 @@ export function AnalyticsClient() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-bold text-slate-900 mb-3">DPDP Act 2027 Consent Ledger</h2>
-          <div className="grid grid-cols-2 gap-3">
+        <div className="surface p-4">
+          <h2 className="text-[14px] font-semibold mb-3">DPDP Act 2027 Consent Ledger</h2>
+          <div className="grid grid-cols-2 gap-2.5">
             {data.consent.map((c) => (
-              <div key={c.status} className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <div className="text-[11px] font-semibold text-slate-500">{c.status}</div>
-                <div className="text-xl font-bold text-slate-900 mt-1">{c.count}</div>
+              <div
+                key={c.status}
+                className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3"
+              >
+                <div className="text-[11px] font-medium text-[var(--ink-muted)]">{c.status}</div>
+                <div className="text-[20px] font-semibold font-mono mt-1">{c.count}</div>
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Counsellor Leaderboard */}
-      <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100">
-          <h2 className="text-sm font-bold text-slate-900">Counsellor Workload & Conversion Leaderboard</h2>
-          <p className="text-[11px] text-slate-500">Used by the smart allocation engine for fair lead balancing</p>
+      {/* Dense Counsellor Table with Sticky Header */}
+      <div className="surface overflow-hidden">
+        <div className="px-4 py-3 border-b border-[var(--border-hairline)]">
+          <h2 className="text-[14px] font-semibold">Counsellor Workload &amp; Conversion</h2>
+          <p className="text-[12px] text-[var(--ink-muted)]">
+            Capacity-weighted allocation targets across active staff
+          </p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Counsellor</th>
-                <th className="py-3 px-4">Specialization</th>
-                <th className="py-3 px-4 text-right">Assigned / Cap</th>
-                <th className="py-3 px-4 text-right">Interactions</th>
-                <th className="py-3 px-4 text-right">Enrolled</th>
-                <th className="py-3 px-4 text-right">Conversion</th>
+        <div className="overflow-x-auto max-h-80">
+          <table className="w-full text-left text-[13px] border-collapse">
+            <thead className="sticky top-0 bg-[var(--bg-subtle)] border-b border-[var(--border-hairline)]">
+              <tr className="text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                <th className="py-2.5 px-4">Counsellor</th>
+                <th className="py-2.5 px-4">Specialization</th>
+                <th className="py-2.5 px-4 text-right">Assigned / Cap</th>
+                <th className="py-2.5 px-4 text-right">Interactions</th>
+                <th className="py-2.5 px-4 text-right">Enrolled</th>
+                <th className="py-2.5 px-4 text-right">Conversion</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--border-hairline)]">
               {data.counsellors.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50">
-                  <td className="py-3 px-4">
-                    <div className="font-semibold text-slate-900">{c.name}</div>
-                    <div className="text-[10px] text-slate-400">{c.teamName}</div>
+                <tr key={c.id} className="hover:bg-[var(--bg-subtle)]">
+                  <td className="py-2.5 px-4">
+                    <div className="font-semibold">{c.name}</div>
+                    <div className="text-[11px] text-[var(--ink-muted)]">{c.teamName}</div>
                   </td>
-                  <td className="py-3 px-4 text-slate-600">{c.specialization}</td>
-                  <td className="py-3 px-4 text-right font-mono">{c.assigned} / {c.dailyCapacity}</td>
-                  <td className="py-3 px-4 text-right font-mono">{c.interactions}</td>
-                  <td className="py-3 px-4 text-right font-semibold text-emerald-700">{c.enrolled}</td>
-                  <td className="py-3 px-4 text-right font-mono">{c.conversionRate}%</td>
+                  <td className="py-2.5 px-4 text-[var(--ink-secondary)]">{c.specialization}</td>
+                  <td className="py-2.5 px-4 text-right font-mono">
+                    {c.assigned} / {c.dailyCapacity}
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-mono">{c.interactions}</td>
+                  <td className="py-2.5 px-4 text-right font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                    {c.enrolled}
+                  </td>
+                  <td className="py-2.5 px-4 text-right font-mono">{c.conversionRate}%</td>
                 </tr>
               ))}
             </tbody>
@@ -188,12 +233,12 @@ export function AnalyticsClient() {
 
 function StatCard({ label, value, icon }: { label: string; value: string | number; icon: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
-      <div className="flex items-center justify-between text-xs text-slate-500">
+    <div className="surface p-4">
+      <div className="flex items-center justify-between text-[12px] text-[var(--ink-muted)]">
         <span>{label}</span>
         {icon}
       </div>
-      <div className="text-2xl font-bold text-slate-900 mt-2">{value}</div>
+      <div className="text-[24px] font-semibold tracking-tight font-mono mt-1.5">{value}</div>
     </div>
   );
 }

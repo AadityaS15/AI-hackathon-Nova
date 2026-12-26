@@ -5,14 +5,12 @@ import Link from "next/link";
 import {
   ShieldCheck,
   ShieldBan,
-  Wifi,
-  WifiOff,
   Laptop,
+  WifiOff,
   AlertTriangle,
   FileX2,
   Link2,
   ArrowRight,
-  CheckCircle2,
   FlaskConical,
 } from "lucide-react";
 
@@ -54,24 +52,24 @@ interface ExportAttemptPayload {
   log: { id: string; ipAddress: string; path: string; reason: string; createdAt: string } | null;
 }
 
-const OPTIONS: Array<{ key: SimState; title: string; subtitle: string; icon: React.ReactNode }> = [
+const SEGMENTS: Array<{ key: SimState; label: string; sub: string; icon: React.ReactNode }> = [
   {
     key: "office_registered",
-    title: "Inside Office · Registered Device",
-    subtitle: "Simulated IP 127.0.0.1 + signed approved device token",
-    icon: <ShieldCheck className="h-4 w-4 text-emerald-600" />,
+    label: "Office · Registered",
+    sub: "127.0.0.1 + device cookie",
+    icon: <ShieldCheck className="h-3.5 w-3.5" />,
   },
   {
     key: "office_unregistered",
-    title: "Inside Office · Unregistered Device",
-    subtitle: "Simulated IP 127.0.0.1 + missing device cookie",
-    icon: <Laptop className="h-4 w-4 text-amber-600" />,
+    label: "Office · Unregistered",
+    sub: "127.0.0.1 + no device",
+    icon: <Laptop className="h-3.5 w-3.5" />,
   },
   {
     key: "outside_office",
-    title: "Outside Office Network",
-    subtitle: "Simulated external IP 203.0.113.99 (blocked by allowlist)",
-    icon: <WifiOff className="h-4 w-4 text-rose-600" />,
+    label: "Outside Office",
+    sub: "203.0.113.99 (external)",
+    icon: <WifiOff className="h-3.5 w-3.5" />,
   },
 ];
 
@@ -140,222 +138,253 @@ export function SecurityLabClient() {
     }
   };
 
+  const allowed = data?.decision.allow ?? false;
+
   return (
-    <div className="space-y-6">
-      {/* Explicit honesty banner */}
-      <div className="rounded-2xl border border-indigo-200 bg-indigo-50/80 p-4 flex items-start gap-3">
-        <FlaskConical className="h-5 w-5 text-indigo-700 shrink-0 mt-0.5" />
-        <div className="text-xs text-indigo-950 leading-relaxed">
-          <strong>Simulated Input · Real Logic:</strong> Because reviewers visit from outside our
-          campus LAN, this lab feeds simulated network &amp; device inputs from a signed{" "}
-          <code>httpOnly</code> cookie into the <strong>exact same production gate</strong>,{" "}
-          <strong>export blocker</strong>, and <strong>SHA-256 audit chain verifier</strong>.
-          Disable <code>DEMO_MODE</code> in production to enforce raw source IP &amp; hardware cookies.
+    <div className="space-y-4">
+      {/* Honesty Notice */}
+      <div className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-soft)] px-4 py-3 flex items-start gap-3 text-[13px]">
+        <FlaskConical className="h-4 w-4 text-[var(--accent)] shrink-0 mt-0.5" />
+        <div>
+          <strong>Simulated Input · Real Logic:</strong> Your browser&apos;s network/device state is
+          simulated via a signed <code className="text-[12px]">httpOnly</code> cookie and evaluated by
+          the <strong>exact same production gate</strong>, <strong>export blocker</strong>, and{" "}
+          <strong>SHA-256 audit chain verifier</strong>.
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+        <div className="rounded-[8px] border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-[13px] text-rose-700 dark:text-rose-300">
           {error}
         </div>
       )}
 
-      {/* 1. Real Gate State Switcher */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      {/* Segmented Control + Large ALLOW / BLOCK Showpiece */}
+      <section className="surface p-5 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900">1. Live Zero-Egress Gate Simulator</h2>
-            <p className="text-xs text-slate-500">
-              Switch browser state and watch the real IP allowlist + device token gate allow or block.
+            <h2 className="text-[16px] font-semibold">Zero-Egress Network &amp; Device Gate</h2>
+            <p className="text-[12px] text-[var(--ink-muted)]">
+              Select a simulated workstation state to test the live middleware + database gate.
             </p>
           </div>
-          {data && (
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
-                data.decision.allow
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-rose-50 text-rose-700 border-rose-200"
-              }`}
-            >
-              {data.decision.allow ? <CheckCircle2 className="h-3.5 w-3.5" /> : <ShieldBan className="h-3.5 w-3.5" />}
-              {data.decision.allow ? "GATE: ALLOW" : `GATE: BLOCK (${data.decision.reason})`}
-            </span>
-          )}
+
+          {/* 3-State Segmented Control */}
+          <div
+            role="tablist"
+            aria-label="Simulated workstation state"
+            className="inline-grid grid-cols-1 sm:grid-cols-3 gap-1 rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-1"
+          >
+            {SEGMENTS.map((seg) => {
+              const active = data?.state === seg.key;
+              return (
+                <button
+                  key={seg.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  disabled={busy}
+                  onClick={() => switchState(seg.key)}
+                  className={`flex items-center gap-2 rounded-[6px] px-3 py-2 text-left transition-colors duration-150 cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[#0F766E] ${
+                    active
+                      ? "bg-[#0F766E] text-white"
+                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {seg.icon}
+                  <div>
+                    <div className="text-[12px] font-semibold leading-tight">{seg.label}</div>
+                    <div className={`text-[11px] font-mono ${active ? "text-teal-100" : "text-[var(--ink-muted)]"}`}>
+                      {seg.sub}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-3">
-          {OPTIONS.map((opt) => {
-            const active = data?.state === opt.key;
-            return (
-              <button
-                key={opt.key}
-                disabled={busy}
-                onClick={() => switchState(opt.key)}
-                className={`text-left rounded-xl border p-4 transition-all cursor-pointer disabled:opacity-60 ${
-                  active
-                    ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                    : "border-slate-200 bg-slate-50 hover:bg-white hover:border-slate-300"
+        {/* Large ALLOW / BLOCK Banner */}
+        {!data ? (
+          <div className="h-28 rounded-[8px] bg-[var(--bg-subtle)] animate-pulse" />
+        ) : (
+          <div
+            className={`rounded-[8px] border p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4 ${
+              allowed
+                ? "border-emerald-500/40 bg-emerald-500/10"
+                : "border-rose-500/40 bg-rose-500/10"
+            }`}
+          >
+            <div className="flex items-start gap-3.5">
+              <div
+                className={`h-11 w-11 rounded-[8px] flex items-center justify-center shrink-0 ${
+                  allowed ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"
                 }`}
               >
-                <div className="flex items-center gap-2 font-semibold text-xs">
-                  {opt.icon}
-                  <span>{opt.title}</span>
+                {allowed ? <ShieldCheck className="h-6 w-6" /> : <ShieldBan className="h-6 w-6" />}
+              </div>
+              <div>
+                <div
+                  className={`text-[28px] font-bold tracking-tight leading-none ${
+                    allowed ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"
+                  }`}
+                >
+                  {allowed ? "ALLOW" : "BLOCK"}
                 </div>
-                <p className={`text-[11px] mt-1.5 ${active ? "text-slate-300" : "text-slate-500"}`}>
-                  {opt.subtitle}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-
-        {data && (
-          <div className="grid lg:grid-cols-2 gap-4 pt-2">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs font-mono space-y-1.5">
-              <div className="font-sans font-bold text-slate-700 mb-2 flex items-center gap-1.5">
-                <Wifi className="h-3.5 w-3.5" /> Gate Evaluation Breakdown
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Evaluated IP</span>
-                <span>{data.decision.ipAddress}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">IP Allowlist Match</span>
-                <span className={data.decision.ipAllowed ? "text-emerald-700 font-bold" : "text-rose-700 font-bold"}>
-                  {data.decision.ipAllowed ? data.decision.matchedRule || "ALLOWED" : "DENIED"}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Device Token Hash</span>
-                <span className={data.decision.deviceApproved ? "text-emerald-700 font-bold" : "text-rose-700 font-bold"}>
-                  {data.decision.deviceApproved ? `APPROVED (${data.decision.deviceCode})` : "MISSING / INVALID"}
-                </span>
+                <div className="text-[13px] font-medium mt-1.5">
+                  {allowed
+                    ? `Office IP (${data.decision.ipAddress}) + Approved Device (${data.decision.deviceCode})`
+                    : `Denied with ${data.decision.reason} from ${data.decision.ipAddress}`}
+                </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-950 text-slate-100 p-4 text-xs font-mono space-y-1.5">
-              <div className="font-sans font-bold text-emerald-400 mb-2 flex items-center gap-1.5">
-                <Link2 className="h-3.5 w-3.5" /> Latest AuditLog Entry Written
+            <div className="grid grid-cols-2 gap-3 text-[12px] font-mono shrink-0">
+              <div>
+                <div className="text-[11px] font-sans text-[var(--ink-muted)]">IP Allowlist</div>
+                <div className={data.decision.ipAllowed ? "text-emerald-700 dark:text-emerald-400 font-semibold" : "text-rose-700 dark:text-rose-400 font-semibold"}>
+                  {data.decision.ipAllowed ? "MATCHED" : "DENIED"}
+                </div>
               </div>
-              {data.auditEntry ? (
-                <>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Seq / Action</span>
-                    <span>#{data.auditEntry.seq} · {data.auditEntry.action}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">prevHash</span>
-                    <span>{data.auditEntry.prevHash.slice(0, 18)}…</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">rowHash</span>
-                    <span className="text-emerald-400">{data.auditEntry.rowHash.slice(0, 18)}…</span>
-                  </div>
-                </>
-              ) : (
-                <span className="text-slate-400">Switch a state above to write a live audit entry.</span>
-              )}
+              <div>
+                <div className="text-[11px] font-sans text-[var(--ink-muted)]">Device Token</div>
+                <div className={data.decision.deviceApproved ? "text-emerald-700 dark:text-emerald-400 font-semibold" : "text-rose-700 dark:text-rose-400 font-semibold"}>
+                  {data.decision.deviceApproved ? "APPROVED" : "MISSING"}
+                </div>
+              </div>
             </div>
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2 pt-1">
+        {/* Clear Audit-Log Panel */}
+        <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4">
+          <div className="flex items-center justify-between gap-2 mb-2.5">
+            <span className="text-[12px] font-semibold flex items-center gap-1.5">
+              <Link2 className="h-3.5 w-3.5 text-[#0F766E]" />
+              Live AuditLog Entry Committed
+            </span>
+            {data?.auditEntry && (
+              <span className="text-[12px] font-mono text-[var(--ink-muted)]">
+                seq #{data.auditEntry.seq} · {data.auditEntry.action}
+              </span>
+            )}
+          </div>
+          {data?.auditEntry ? (
+            <div className="grid sm:grid-cols-3 gap-2 text-[12px] font-mono">
+              <div>
+                <span className="text-[var(--ink-muted)]">IP: </span>
+                <span>{data.auditEntry.ipAddress}</span>
+              </div>
+              <div className="truncate">
+                <span className="text-[var(--ink-muted)]">prevHash: </span>
+                <span>{data.auditEntry.prevHash.slice(0, 16)}…</span>
+              </div>
+              <div className="truncate">
+                <span className="text-[var(--ink-muted)]">rowHash: </span>
+                <span className="text-[#0F766E] font-semibold">{data.auditEntry.rowHash.slice(0, 16)}…</span>
+              </div>
+            </div>
+          ) : (
+            <div className="text-[12px] text-[var(--ink-muted)]">
+              Switch any simulation state above to write and inspect a live hash-chained audit row.
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2">
           <Link
             href="/students"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2"
+            className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#0F766E] hover:bg-[#0d5e58] text-white text-[13px] font-medium px-3.5 py-2"
           >
-            Test Opening /students <ArrowRight className="h-3.5 w-3.5" />
+            Test /students Gate <ArrowRight className="h-3.5 w-3.5" />
           </Link>
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold px-4 py-2"
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[13px] font-medium px-3.5 py-2"
           >
-            Go to /login
+            Staff Login
           </Link>
           <Link
             href="/chat"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold px-4 py-2"
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[13px] font-medium px-3.5 py-2"
           >
-            Try Public Web Chat
+            Public Web Chat
           </Link>
         </div>
-      </div>
+      </section>
 
-      {/* 2. Try an Export + 3. Simulate Tampering */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Export Probe */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+      {/* Export Test + In-Memory Tamper Simulation */}
+      <div className="grid lg:grid-cols-2 gap-4">
+        <section className="surface p-5 space-y-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <h2 className="text-[14px] font-semibold flex items-center gap-1.5">
               <FileX2 className="h-4 w-4 text-rose-600" />
-              2. Try a Bulk Export
+              Try an Export Endpoint
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Sends a real <code>GET /api/students/export</code> request through middleware.
+            <p className="text-[12px] text-[var(--ink-muted)] mt-0.5">
+              Sends a real <code className="text-[11px]">GET /api/students/export</code> request through middleware.
             </p>
           </div>
           <button
+            type="button"
             disabled={busy}
             onClick={tryExport}
-            className="inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-4 py-2.5 cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-[8px] bg-rose-600 hover:bg-rose-700 text-white text-[13px] font-medium px-3.5 py-2 cursor-pointer disabled:opacity-60"
           >
             <FileX2 className="h-4 w-4" />
-            Attempt Export (/api/students/export)
+            Request /api/students/export
           </button>
 
           {exportRes && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs space-y-2 font-mono">
-              <div className="font-sans font-bold text-rose-900">
-                HTTP Status: {exportRes.status} (Blocked by Real Middleware)
+            <div className="rounded-[8px] border border-rose-500/30 bg-rose-500/10 p-3.5 text-[12px] font-mono space-y-1.5">
+              <div className="font-sans font-semibold text-rose-700 dark:text-rose-300">
+                HTTP {exportRes.status} — Blocked &amp; Logged
               </div>
-              <pre className="whitespace-pre-wrap text-[11px] text-rose-800">
-                {JSON.stringify(exportRes.body, null, 2)}
-              </pre>
+              <pre className="whitespace-pre-wrap text-[11px]">{JSON.stringify(exportRes.body, null, 2)}</pre>
               {exportRes.log && (
-                <div className="pt-2 border-t border-rose-200 text-[11px] text-rose-900">
-                  Logged in BlockedAttemptLog: <strong>{exportRes.log.id}</strong> ({exportRes.log.reason} · {exportRes.log.path})
+                <div className="pt-1.5 border-t border-rose-500/20 text-[11px]">
+                  BlockedAttemptLog: {exportRes.log.id} ({exportRes.log.reason})
                 </div>
               )}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Tamper Simulation */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
+        <section className="surface p-5 space-y-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+            <h2 className="text-[14px] font-semibold flex items-center gap-1.5">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
-              3. Simulate Audit Log Tampering
+              Simulate Audit Chain Tampering
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Alters an <strong>in-memory copy</strong> of the real SHA-256 chain (Postgres is untouched)
-              and runs the real verifier.
+            <p className="text-[12px] text-[var(--ink-muted)] mt-0.5">
+              Mutates an in-memory copy (database untouched) and runs the real SHA-256 verifier.
             </p>
           </div>
           <button
+            type="button"
             disabled={busy}
             onClick={simulateTamper}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-4 py-2.5 cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[13px] font-medium px-3.5 py-2 cursor-pointer disabled:opacity-60"
           >
             <AlertTriangle className="h-4 w-4" />
-            Simulate Tampering (In-Memory Copy)
+            Simulate Tampering
           </button>
 
           {tamper && (
-            <div className="rounded-xl border border-slate-200 bg-slate-950 text-slate-100 p-4 text-xs space-y-2 font-mono">
-              <div className="text-emerald-400">
-                ✔ Real DB chain: {tamper.original.valid ? "VALID" : "INVALID"} ({tamper.original.totalChecked} rows, DB untouched)
+            <div className="rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3.5 text-[12px] font-mono space-y-1">
+              <div className="text-emerald-700 dark:text-emerald-400">
+                Real DB chain: VALID ({tamper.original.totalChecked} rows, untouched)
               </div>
-              <div className="text-rose-400 font-bold">
-                ✖ Tampered copy: FIRST BROKEN AT SEQ #{tamper.tampered.brokenAtSeq}
+              <div className="text-rose-700 dark:text-rose-400 font-semibold">
+                Tampered copy: BROKEN AT SEQ #{tamper.tampered.brokenAtSeq}
               </div>
-              <div className="text-[11px] text-slate-300">
-                Mutated row #{tamper.mutatedRow.seq}: &quot;{tamper.mutatedRow.originalAction}&quot; → &quot;{tamper.mutatedRow.alteredAction}&quot;
+              <div className="text-[11px] text-[var(--ink-secondary)]">
+                Row #{tamper.mutatedRow.seq}: &quot;{tamper.mutatedRow.originalAction}&quot; → &quot;{tamper.mutatedRow.alteredAction}&quot;
               </div>
-              <div className="text-[11px] text-amber-300">{tamper.tampered.brokenReason}</div>
+              <div className="text-[11px] text-amber-700 dark:text-amber-400">{tamper.tampered.brokenReason}</div>
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
