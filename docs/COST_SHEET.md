@@ -1,38 +1,41 @@
-# EduCRM — Cost-Per-User Sheet (₹ per Counsellor Seat / Month)
-
-**Scoring context:** In NOVA '26 judging, Cost per User carries **15 / 100 points** (`15 × lowest ÷ yours`).  
-EduCRM is architected on a **single lean serverless stack** with **zero per-seat SaaS licensing** (no Salesforce, LeadSquared, or Zoho per-user fees, no separate WhatsApp inbox seat fee, no separate call-logging tool).
-
----
-
-## Scenario A: 100 Counsellor Seats (Mid-Sized University Admission Cell)
-
-| Infrastructure / Service Component | Provider & Tier | Monthly Total (INR ₹) | Cost / Seat (₹) |
-| :--- | :--- | ---: | ---: |
-| **App Hosting & Edge Middleware** | Vercel Pro (1 team seat; serverless scales to 100+ users with zero per-seat CRM license) | ₹1,700 | ₹17.00 |
-| **PostgreSQL + Automated Backups** | Neon Launch / Supabase Pro (pooled, ~10 GB, ap-south-1 Mumbai) | ₹2,150 | ₹21.50 |
-| **Transactional Email (SES)** | Amazon SES (`ap-south-1`, ~25,000 emails/mo) | ₹215 | ₹2.15 |
-| **DLT SMS Gateway** | MSG91 (~30,000 utility/service SMS/mo @ ₹0.14) | ₹4,200 | ₹42.00 |
-| **Cloud Telephony (Masked Bridge)** | Exotel SME (5 virtual numbers + ~6,000 masked mins/mo shared) | ₹4,999 | ₹49.99 |
-| **WhatsApp Business Cloud API** | Meta Direct API (no BSP markup; ~15,000 utility/service conversations @ ~₹0.12 avg + free user-initiated) | ₹1,800 | ₹18.00 |
-| **Audit WORM Archive & Monitoring** | S3 Object Lock (ap-south-1) + Sentry Free Tier | ₹250 | ₹2.50 |
-| **TOTAL MONTHLY (Infra + Channels)** | **All 7 Channels + Full Zero-Egress Security** | **₹15,314** | **₹153.14** |
-
-### Core CRM Software Cost (excluding telecom usage, apples-to-apples vs. CRM SaaS)
-
-| Tier | Total Monthly Software Infra (₹) | **Cost per Counsellor Seat / Month (₹)** |
-| :--- | ---: | ---: |
-| **25 seats** (Small College) | ₹0 – ₹3,850 *(Vercel Hobby/Pro + Neon Free/Launch)* | **₹154.00** *(₹0 during pilot!)* |
-| **100 seats** (Mid University) | ₹4,100 *(Vercel Pro + Neon Launch + S3)* | **₹41.00 / seat / month** |
-| **500 seats** (Large University Group) | ₹14,500 *(Vercel Pro + Neon Scale + Read Replica)* | **₹29.00 / seat / month** |
-
-> **Why EduCRM wins on cost:** Traditional Indian admission CRMs (e.g., LeadSquared / NoPaperForms / Salesforce Education Cloud) typically charge **₹1,500 – ₹4,500+ per user/month** *plus* add-on fees for telephony integration, WhatsApp BSP markup, and security/audit modules.  
-> **EduCRM delivers Zero-Egress + DPDP Act 2027 compliance + all 7 channels at ~₹41/seat/month software cost (or ~₹153/seat/month fully loaded with live telephony, WhatsApp, SMS, and email)** — a **90%+ reduction** in TCO!
-
----
-
+# EduCRM: Cost per Counsellor Seat
+ 
+**At 100 seats: about ₹55 per counsellor per month** for platform infrastructure.
+Channel usage fees are billed by volume and shown separately. These are estimates from list prices, not invoices.
+ 
+## Platform cost per month
+ 
+| | 25 seats | 100 seats | 500 seats |
+|---|---:|---:|---:|
+| Vercel Pro (hosting) | ₹1,900 | ₹1,900 | ₹6,650 |
+| Neon Launch (Postgres) | ₹1,690 | ₹3,569 | ₹8,421 |
+| **Total** | **₹3,590** | **₹5,469** | **₹15,071** |
+| **Per seat** | **₹144** | **₹55** | **₹30** |
+ 
 ## Assumptions
-- Exchange rate assumption: **1 USD = ₹85**.
-- Zero per-seat license cost because EduCRM runs on Next.js (MIT) + Prisma (Apache-2.0) + PostgreSQL (open-source).
-- Telecom usage costs scale strictly with actual message/minute volume rather than idle seat count.
-- **Note on Self-Hosted VPS Option:** Deploying the same Dockerized Next.js + Postgres stack on a single Indian cloud VPS (e.g., AWS Lightsail Mumbai / DigitalOcean Bangalore ~₹3,400/mo) brings a 500-seat university's **software cost down to ₹6.80 / seat / month**.
+- US$1 = ₹95. Taxes excluded.
+- Vercel Pro: $20 per month, one deploying seat and $20 usage credit. Counsellors are app users, not Vercel seats. At 25 and 100 seats usage is assumed to stay within the credit; at 500 seats $50 extra is allowed.
+- Neon: $0.106 per CU-hour, $0.35 per GB-month, $0.20 per GB-month history.
+- Database runs 12 h a day, 26 days a month, at 0.5 / 1 / 2 CU.
+- Storage 3 / 10 / 50 GB, history 1 / 5 / 25 GB.
+- Compute, storage and traffic sizes are planning assumptions, not load-tested.
+- No per-seat CRM licence: the application is our own code.
+ 
+## Channel usage (pass-through, channels are mocked in this build)
+ 
+| Channel | Rate used | Per 1,000 |
+|---|---|---:|
+| WhatsApp utility message | ₹0.115 | ₹115 |
+| WhatsApp marketing message | ₹0.8631 | ₹863 |
+| SMS | about ₹0.20 (published slabs vary with volume) | ₹200 |
+| Email (Amazon SES) | $0.10 per 1,000 (confirm before submitting) | ₹10 |
+| Voice calls | Provider quote required | n/a |
+| Video | Not priced | n/a |
+| Web chat, walk-in | No provider fee | ₹0 |
+ 
+## Sources (checked 26 December 2026)
+- https://vercel.com/docs/accounts/plans/pro
+- https://neon.com/docs/introduction/plans
+- https://blueticks.co/blog/whatsapp-business-api-pricing-india-2026 (third-party summary of Meta's rate card)
+- https://getpulsesignal.com/pricing/msg91 (third-party summary of MSG91 pricing)
+ 
