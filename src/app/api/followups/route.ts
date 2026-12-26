@@ -1,0 +1,115 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { requireApiAuth } from "@/lib/auth";
+import { appendAuditLog } from "@/lib/audit";
+
+const createSchema = z.object({
+  studentId: z.string().min(4),
+  title: z.string().min(3).max(160),
+  channel: z.enum(["CALL", "WHATSAPP", "SMS", "EMAIL", "WEB_CHAT", "VIDEO", "WALK_IN"]),
+  dueAt: z.string().datetime(),
+});
+
+const patchSchema = z.object({
+  id: z.string().min(4),
+  completed: z.boolean(),
+});
+
+export async function GET(request: Request) {
+  const auth = await requireApiAuth(request);
+  if (!auth.ok) return auth.response;
+  const { ctx } = auth;
+
+  const where = ctx.user.role === "COUNSELLOR" ? { assignedToId: ctx.user.id } : {};
+  const tasks = await prisma.followUpTask.findMany({
+    where,
+    orderBy: [{ completed: "asc" }, { dueAt: "asc" }],
+    take: 25,
+    include: {
+      student: {
+        select: { id: true, studentCode: true, fullName: true, stage: true, phoneMasked: true },
+      },
+      assignedTo: { select: { name: true } },
+    },
+  });
+
+  return NextResponse.json({ tasks });
+}
+
+export async function POST(request: Request) {
+  const auth = await requireApiAuth(request);
+  if (!auth.ok) return auth.response;
+  const { ctx } = auth;
+
+  const parsed = createSchema.safeParse(await request.json().catch(() => ({})));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid follow-up payload." }, { status: 400 });
+  }
+
+  const task = await prisma.$transaction(async (tx) => {
+    const created = await tx.followUpTask.create({
+      data: {
+        studentId: parsed.data.studentId,
+        assignedToId: ctx.user.id,
+        title: parsed.data.title.trim(),
+        channel: parsed.data.channel,
+        dueAt: new Date(parsed.data.dueAt),
+      },
+    });
+    await tx.student.update({
+      where: { id: parsed.data.studentId },
+      data: { nextFollowUpAt: new Date(parsed.data.dueAt) },
+    });
+    return created;
+  });
+
+  await appendAuditLog({
+    actorId: ctx.user.id,
+    actorEmail: ctx.user.email,
+    actorRole: ctx.user.role,
+    deviceId: ctx.device?.id ?? null,
+    deviceLabel: ctx.device?.label ?? null,
+    ipAddress: ctx.ipAddress,
+    action: "FOLLOWUP_CREATE",
+    entityType: "FollowUpTask",
+    entityId: task.id,
+    metadata: { studentId: parsed.data.studentId, channel: parsed.data.channel },
+  });
+
+  return NextResponse.json({ ok: true, task }, { status: 201 });
+}
+
+export async function PATCH(request: Request) {
+  const auth = await requireApiAuth(request);
+  if (!auth.ok) return auth.response;
+  const { ctx } = auth;
+
+  const parsed = patchSchema.safeParse(await request.json().catch(() => ({})));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid follow-up update." }, { status: 400 });
+  }
+
+  const task = await prisma.followUpTask.update({
+    where: { id: parsed.data.id },
+    data: {
+      completed: parsed.data.completed,
+      completedAt: parsed.data.completed ? new Date() : null,
+    },
+  });
+
+  await appendAuditLog({
+    actorId: ctx.user.id,
+    actorEmail: ctx.user.email,
+    actorRole: ctx.user.role,
+    deviceId: ctx.device?.id ?? null,
+    deviceLabel: ctx.device?.label ?? null,
+    ipAddress: ctx.ipAddress,
+    action: "FOLLOWUP_COMPLETE",
+    entityType: "FollowUpTask",
+    entityId: task.id,
+    metadata: { completed: task.completed },
+  });
+
+  return NextResponse.json({ ok: true, task });
+}
