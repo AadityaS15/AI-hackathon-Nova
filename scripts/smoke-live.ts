@@ -158,16 +158,20 @@ async function main() {
       "/api/admin/audit?pageSize=25",
     ];
 
-    for (const r of ROLES) {
-      const c = cookieHeader(roleCookies[r.role] || {});
-      for (const route of routes) {
-        const res = await fetch(`${BASE_URL}${route}`, { headers: { cookie: c } });
-        const text = (await res.text()).toLowerCase();
-        for (const n of needles) {
-          assert.ok(!text.includes(n), `PII leak for ${r.role} on ${route}: matched ${n}`);
-        }
-      }
-    }
+    await Promise.all(
+      ROLES.map(async (r) => {
+        const c = cookieHeader(roleCookies[r.role] || {});
+        await Promise.all(
+          routes.map(async (route) => {
+            const res = await fetch(`${BASE_URL}${route}`, { headers: { cookie: c } });
+            const text = (await res.text()).toLowerCase();
+            for (const n of needles) {
+              assert.ok(!text.includes(n), `PII leak for ${r.role} on ${route}: matched ${n}`);
+            }
+          })
+        );
+      })
+    );
   });
 
   // 5. Export returns 403
@@ -180,7 +184,9 @@ async function main() {
 
   // 6. /chat message appears on a student timeline
   await check("Public /chat message appears on student timeline", async () => {
-    const uniqueMsg = `SmokeTest live chat ping ${Date.now()}`;
+    // Use alphanumeric tag (10-13 digit numbers are intentionally scrubbed as phone numbers by scrubPII)
+    const uniqueTag = crypto.randomBytes(4).toString("hex");
+    const uniqueMsg = `SmokeTest live chat ping ${uniqueTag}`;
     const chatRes = await fetch(`${BASE_URL}/api/chat`, {
       method: "POST",
       headers: { "content-type": "application/json" },
