@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { appendAuditLog } from "@/lib/audit";
+import { isDemoMode } from "@/lib/demo-mode";
 
 const actionSchema = z.object({
   id: z.string().min(4),
@@ -91,6 +92,9 @@ export async function PATCH(request: Request) {
   }
 
   // REVOKE: immediately invalidates active tokenHash and wipes sessions bound to this device
+  if (isDemoMode()) {
+    return NextResponse.json({ error: "disabled in public demo" }, { status: 403 });
+  }
   const updated = await prisma.$transaction(async (tx) => {
     await tx.session.deleteMany({ where: { deviceId: existing.id } });
     return tx.deviceRegistration.update({

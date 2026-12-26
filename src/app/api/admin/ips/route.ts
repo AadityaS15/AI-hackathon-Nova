@@ -5,6 +5,8 @@ import { requireApiAuth } from "@/lib/auth";
 import { isValidCidrOrIp } from "@/lib/ip";
 import { appendAuditLog } from "@/lib/audit";
 
+import { isDemoMode } from "@/lib/demo-mode";
+
 const createIpSchema = z.object({
   cidr: z.string().min(3).max(64),
   label: z.string().min(2).max(80),
@@ -37,6 +39,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (isDemoMode()) {
+    return NextResponse.json({ error: "disabled in public demo" }, { status: 403 });
+  }
   const auth = await requireApiAuth(request, { minRole: "ADMIN", allowAdminWithoutDevice: true });
   if (!auth.ok) return auth.response;
   const { ctx } = auth;
@@ -82,6 +87,9 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  if (isDemoMode()) {
+    return NextResponse.json({ error: "disabled in public demo" }, { status: 403 });
+  }
   const auth = await requireApiAuth(request, { minRole: "ADMIN", allowAdminWithoutDevice: true });
   if (!auth.ok) return auth.response;
   const { ctx } = auth;
@@ -117,6 +125,9 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  if (isDemoMode()) {
+    return NextResponse.json({ error: "disabled in public demo" }, { status: 403 });
+  }
   const auth = await requireApiAuth(request, { minRole: "ADMIN", allowAdminWithoutDevice: true });
   if (!auth.ok) return auth.response;
   const { ctx } = auth;

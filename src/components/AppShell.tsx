@@ -34,10 +34,11 @@ interface AppShellProps {
     label: string;
   } | null;
   ipAddress: string;
+  demoMode?: boolean;
   children: React.ReactNode;
 }
 
-export function AppShell({ user, device, ipAddress, children }: AppShellProps) {
+export function AppShell({ user, device, ipAddress, demoMode, children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
@@ -213,7 +214,11 @@ export function AppShell({ user, device, ipAddress, children }: AppShellProps) {
         <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
           <div className="flex items-center gap-2 text-[var(--ink-secondary)] font-medium">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0" />
-            <span>Registered device · Office network · Session audited</span>
+            <span>
+              {demoMode
+                ? "Demo mode: network and device simulated"
+                : "Registered device · Office network · Session audited"}
+            </span>
           </div>
           <div className="flex items-center gap-3 font-mono text-[11px] text-[var(--ink-muted)]">
             <span>{device ? `${device.label} (${device.deviceCode})` : "Admin office bootstrap"}</span>

@@ -19,7 +19,7 @@ import { shouldUseSecureCookie } from "@/lib/auth";
 const CHAT_COOKIE_NAME = "educrm_chat_sid";
 
 const chatSchema = z.object({
-  message: z.string().min(1).max(1000),
+  message: z.string().min(1).max(500),
   fullName: z.string().min(2).max(120).optional(),
   phone: z.string().min(8).max(20).optional(),
   email: z.string().email().optional(),
@@ -80,6 +80,22 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const ipAddress = extractClientIp(request.headers);
+
+  // DB-backed per-IP rate limit (10 messages/minute)
+  const recentCount = await prisma.auditLog.count({
+    where: {
+      ipAddress,
+      action: { in: ["WEB_CHAT_INBOUND", "WEB_CHAT_LEAD_CREATED"] },
+      createdAt: { gte: new Date(Date.now() - 60_000) },
+    },
+  });
+  if (recentCount >= 10) {
+    return NextResponse.json(
+      { error: "Too many messages from this IP. Please wait a minute and try again." },
+      { status: 429 }
+    );
+  }
+
   const parsed = chatSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
     return NextResponse.json(

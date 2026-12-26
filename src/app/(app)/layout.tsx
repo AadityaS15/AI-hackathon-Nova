@@ -1,4 +1,5 @@
 import { requirePageAuth } from "@/lib/auth";
+import { isDemoMode } from "@/lib/demo-mode";
 import { AppShell } from "@/components/AppShell";
 
 export default async function ProtectedLayout({
@@ -18,6 +19,7 @@ export default async function ProtectedLayout({
       }}
       device={ctx.device}
       ipAddress={ctx.ipAddress}
+      demoMode={isDemoMode()}
     >
       {children}
     </AppShell>

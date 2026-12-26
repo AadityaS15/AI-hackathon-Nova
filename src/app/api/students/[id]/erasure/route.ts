@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { encryptPII } from "@/lib/crypto";
 import { appendAuditLog } from "@/lib/audit";
+import { isDemoMode } from "@/lib/demo-mode";
 
 /**
  * DPDP Act 2027 Right to Erasure:
@@ -18,6 +19,9 @@ export async function POST(
   const { ctx } = auth;
   const { id } = await params;
 
+  if (isDemoMode()) {
+    return NextResponse.json({ error: "disabled in public demo" }, { status: 403 });
+  }
   const body = (await request.json().catch(() => ({}))) as { confirmShred?: boolean };
   const student = await prisma.student.findUnique({
     where: { id },
