@@ -90,8 +90,16 @@ export default async function GatewayHubPage({
             >
               <div className="flex items-center justify-between">
                 <ChannelIcon channel={ch.key} className="h-4 w-4" />
-                <span className={`text-[10px] font-semibold ${active ? "text-emerald-300" : "text-emerald-600"}`}>
-                  LIVE
+                <span
+                  className={`text-[10px] font-semibold ${
+                    active
+                      ? "text-amber-300"
+                      : process.env.OMNICHANNEL_MODE === "live"
+                        ? "text-emerald-600"
+                        : "text-amber-600"
+                  }`}
+                >
+                  {process.env.OMNICHANNEL_MODE === "live" ? "LIVE" : "MOCK"}
                 </span>
               </div>
               <div className="text-xs font-bold mt-2">{ch.label}</div>

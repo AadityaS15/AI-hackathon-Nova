@@ -24,7 +24,7 @@ export default function PublicIntakePage() {
     campus: "Bengaluru",
     leadSource: "Website Form",
     message: "",
-    consentGranted: true,
+    consentGranted: false,
   });
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ referenceCode: string; message: string; duplicate?: boolean } | null>(null);
@@ -61,7 +61,7 @@ export default function PublicIntakePage() {
           <div>
             <div className="text-base font-bold text-slate-900 leading-tight">University Admissions Enquiry</div>
             <div className="text-[11px] text-emerald-700 font-medium">
-              Encrypted end-to-end with AES-256-GCM · DPDP Act 2027 Compliant
+              Encrypted end-to-end with AES-256-GCM · DPDP Act 2023 Ready
             </div>
           </div>
         </div>
@@ -188,7 +188,7 @@ export default function PublicIntakePage() {
                 />
                 <span>
                   <ShieldCheck className="inline h-3.5 w-3.5 mr-1 text-emerald-700" />
-                  <strong>DPDP Act 2027 Notice:</strong> I consent to the university storing my contact
+                  <strong>DPDP Act 2023 Notice:</strong> I consent to the university storing my contact
                   details encrypted at rest for admission counselling only. Counsellors will never view
                   my raw phone number or email. I may request erasure anytime.
                 </span>

@@ -113,8 +113,8 @@ async function main() {
     }
   });
 
-  // 3. Counsellor cannot open another counsellor's student
-  await check("Counsellor cannot open another counsellor's student", async () => {
+  // 3. Counsellor cannot open another counsellor's student OR attach a follow-up to it
+  await check("Counsellor cannot open or add follow-ups on another counsellor's student", async () => {
     const priya = await prisma.user.findUnique({ where: { email: "priya.nair@educrm.in" }, select: { id: true } });
     assert.ok(priya, "Priya not found");
     const otherStudent = await prisma.student.findFirst({
@@ -126,6 +126,21 @@ async function main() {
       headers: { cookie: cookieHeader(roleCookies.COUNSELLOR || {}) },
     });
     assert.equal(res.status, 403, `Expected 403 for other counsellor's student, got ${res.status}`);
+
+    const followRes = await fetch(`${BASE_URL}/api/followups`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: cookieHeader(roleCookies.COUNSELLOR || {}),
+      },
+      body: JSON.stringify({
+        studentId: otherStudent.id,
+        title: "Unauthorized cross-counsellor test",
+        channel: "CALL",
+        dueAt: new Date(Date.now() + 3_600_000).toISOString(),
+      }),
+    });
+    assert.equal(followRes.status, 403, `Expected 403 for cross-counsellor follow-up, got ${followRes.status}`);
   });
 
   // 4. No response contains a raw phone or email
@@ -182,18 +197,20 @@ async function main() {
     assert.equal(res.status, 403, `Expected 403 on /api/students/export, got ${res.status}`);
   });
 
-  // 6. /chat message appears on a student timeline
-  await check("Public /chat message appears on student timeline", async () => {
-    // Use alphanumeric tag (10-13 digit numbers are intentionally scrubbed as phone numbers by scrubPII)
+  // 6. /chat creates a lead, message appears on timeline, and re-using phone in a fresh session leaks nothing
+  await check("Public /chat creates lead on timeline and leaks nothing on repeat phone", async () => {
     const uniqueTag = crypto.randomBytes(4).toString("hex");
+    const uniquePhone = `+91 98${String(Math.floor(10000000 + Math.random() * 89999999))}`;
+    const uniqueEmail = `smoke.${uniqueTag}@example.com`;
     const uniqueMsg = `SmokeTest live chat ping ${uniqueTag}`;
+
     const chatRes = await fetch(`${BASE_URL}/api/chat`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         fullName: "Smoke Chat Tester",
-        phone: "+91 98111 22334",
-        email: "smoke.chat.tester@example.com",
+        phone: uniquePhone,
+        email: uniqueEmail,
         programInterest: "B.Tech Computer Science & AI",
         city: "Bengaluru",
         message: uniqueMsg,
@@ -201,6 +218,8 @@ async function main() {
     });
     assert.equal(chatRes.status, 201, `Chat POST failed: ${chatRes.status}`);
     const chatJson = (await chatRes.json()) as { referenceCode: string };
+    assert.ok(chatJson.referenceCode, "Expected referenceCode for newly created lead");
+
     const student = await prisma.student.findUnique({
       where: { studentCode: chatJson.referenceCode },
       select: { id: true },
@@ -216,6 +235,25 @@ async function main() {
       detailJson.student.interactions.some((i) => i.body.includes(uniqueMsg)),
       "Chat message did not appear on student timeline"
     );
+
+    // Repeat submission with SAME phone from a fresh incognito-like request (no cookies):
+    // must NOT return referenceCode, history, or a session cookie.
+    const repeatRes = await fetch(`${BASE_URL}/api/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        fullName: "Attacker Probe",
+        phone: uniquePhone,
+        email: `other.${uniqueTag}@example.com`,
+        message: `Probe ${uniqueTag}`,
+      }),
+    });
+    assert.equal(repeatRes.status, 201);
+    const repeatJson = (await repeatRes.json()) as { referenceCode: string | null; message: unknown };
+    assert.equal(repeatJson.referenceCode, null, "Repeat chat leaked referenceCode for existing student");
+    assert.equal(repeatJson.message, null, "Repeat chat leaked message object for existing student");
+    const repeatCookies = extractCookieMap(repeatRes);
+    assert.ok(!repeatCookies.educrm_chat_sid, "Repeat chat issued session cookie for existing student");
   });
 
   // 7. 5 bad passwords lock a test account (then unlock it)

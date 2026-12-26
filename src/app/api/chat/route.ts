@@ -108,6 +108,7 @@ export async function POST(request: Request) {
   let studentId = await readSignedChatStudentId();
   let studentCode = "";
   let matchedExisting = false;
+  let issueSessionCookie = false;
 
   if (!studentId) {
     if (!data.fullName || !data.phone || !data.email) {
@@ -126,9 +127,12 @@ export async function POST(request: Request) {
     });
 
     if (existing) {
+      // Security: never issue a session cookie or disclose student details/history
+      // when matching an existing student from an unauthenticated chat submission.
       studentId = existing.id;
       studentCode = existing.studentCode;
       matchedExisting = true;
+      issueSessionCookie = false;
     } else {
       const program = data.programInterest?.trim() || "B.Tech Computer Science & AI";
       const assignedToId = await pickCounsellorForLead(program);
@@ -163,6 +167,7 @@ export async function POST(request: Request) {
       });
       studentId = created.id;
       studentCode = created.studentCode;
+      issueSessionCookie = true;
     }
   } else {
     const s = await prisma.student.findUnique({
@@ -174,6 +179,7 @@ export async function POST(request: Request) {
     }
     studentCode = s.studentCode;
     matchedExisting = true;
+    issueSessionCookie = true;
   }
 
   const safeBody = scrubPII(data.message.trim());
@@ -209,27 +215,36 @@ export async function POST(request: Request) {
     },
   });
 
-  const sig = await signInternalGatePayload(`chat|${studentId}`);
+  // Return a uniform response when matching an existing student without a verified cookie
+  // so unauthenticated callers cannot enumerate phones/emails or read history.
   const response = NextResponse.json(
-    {
-      ok: true,
-      matchedExisting,
-      referenceCode: studentCode,
-      message: inbound,
-      ack: matchedExisting
-        ? "Message added live to your counselling timeline. Your assigned counsellor can reply via the masked gateway."
-        : `Welcome! Your encrypted profile (${studentCode}) was created and assigned to an admission counsellor.`,
-    },
+    issueSessionCookie
+      ? {
+          ok: true,
+          referenceCode: studentCode,
+          message: inbound,
+          ack: "Message delivered to our admissions team. An assigned counsellor will respond shortly.",
+        }
+      : {
+          ok: true,
+          referenceCode: null,
+          message: null,
+          ack: "Thank you — your message has been received by our admissions team.",
+        },
     { status: 201 }
   );
-  response.cookies.set({
-    name: CHAT_COOKIE_NAME,
-    value: `${studentId}.${sig}`,
-    httpOnly: true,
-    secure: shouldUseSecureCookie(),
-    sameSite: "lax",
-    path: "/",
-    maxAge: 7 * 24 * 3600,
-  });
+
+  if (issueSessionCookie) {
+    const sig = await signInternalGatePayload(`chat|${studentId}`);
+    response.cookies.set({
+      name: CHAT_COOKIE_NAME,
+      value: `${studentId}.${sig}`,
+      httpOnly: true,
+      secure: shouldUseSecureCookie(),
+      sameSite: "lax",
+      path: "/",
+      maxAge: 7 * 24 * 3600,
+    });
+  }
   return response;
 }

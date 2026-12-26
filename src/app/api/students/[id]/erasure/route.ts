@@ -73,6 +73,13 @@ export async function POST(
     return NextResponse.json({ ok: true, student: erased });
   }
 
+  if (ctx.user.role === "COUNSELLOR" && student.assignedToId !== ctx.user.id) {
+    return NextResponse.json(
+      { error: "Access denied: student is assigned to another counsellor." },
+      { status: 403 }
+    );
+  }
+
   const flagged = await prisma.student.update({
     where: { id },
     data: { consentStatus: "ERASURE_REQUESTED", erasureRequestedAt: new Date() },

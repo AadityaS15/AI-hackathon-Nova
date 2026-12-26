@@ -28,7 +28,7 @@ Channel usage fees are billed by volume and shown separately. These are estimate
 | WhatsApp utility message | ₹0.115 | ₹115 |
 | WhatsApp marketing message | ₹0.8631 | ₹863 |
 | SMS | about ₹0.20 (published slabs vary with volume) | ₹200 |
-| Email (Amazon SES) | $0.10 per 1,000 (confirm before submitting) | ₹10 |
+| Email (Amazon SES) | $0.10 per 1,000 (AWS SES list price, ap-south-1) | ₹10 |
 | Voice calls | Provider quote required | n/a |
 | Video | Not priced | n/a |
 | Web chat, walk-in | No provider fee | ₹0 |

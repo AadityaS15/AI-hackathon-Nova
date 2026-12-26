@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requirePageAuth } from "@/lib/auth";
+import { appendAuditLog } from "@/lib/audit";
 import { WatermarkOverlay } from "@/components/WatermarkOverlay";
 import { PipelineBoardClient } from "@/components/PipelineBoardClient";
 import { ROLE_LABELS } from "@/lib/utils";
@@ -8,11 +9,11 @@ export default async function PipelinePage() {
   const ctx = await requirePageAuth();
   const where = ctx.user.role === "COUNSELLOR" ? { assignedToId: ctx.user.id } : {};
 
-  // Show recent 120 active records across board columns with safe masked projection
+  // Hard-capped at 25 records per policy; every view is logged to the audit chain
   const students = await prisma.student.findMany({
     where,
     orderBy: { updatedAt: "desc" },
-    take: 120,
+    take: 25,
     select: {
       id: true,
       studentCode: true,
@@ -25,6 +26,18 @@ export default async function PipelinePage() {
       leadScore: true,
       assignedTo: { select: { name: true } },
     },
+  });
+
+  await appendAuditLog({
+    actorId: ctx.user.id,
+    actorEmail: ctx.user.email,
+    actorRole: ctx.user.role,
+    deviceId: ctx.device?.id ?? null,
+    deviceLabel: ctx.device?.label ?? null,
+    ipAddress: ctx.ipAddress,
+    action: "PIPELINE_VIEW",
+    entityType: "Student",
+    metadata: { returned: students.length, cap: 25 },
   });
 
   return (

@@ -100,8 +100,11 @@ export async function dispatchThroughGateway(input: DispatchInput): Promise<Disp
     throw new Error("INVALID_CONTACT_TARGET");
   }
 
-  const provider = PROVIDER_BY_CHANNEL[input.channel];
   const mode = process.env.OMNICHANNEL_MODE === "live" ? "live" : "mock";
+  const provider =
+    mode === "live"
+      ? PROVIDER_BY_CHANNEL[input.channel]
+      : `${PROVIDER_BY_CHANNEL[input.channel]} [MOCK]`;
   const providerRef = `${mode}-${input.channel.toLowerCase()}-${Date.now().toString(36)}-${Math.random()
     .toString(36)
     .slice(2, 7)}`;
@@ -120,11 +123,13 @@ export async function dispatchThroughGateway(input: DispatchInput): Promise<Disp
           : `Outbound ${input.channel.replace("_", " ")} via gateway`);
 
   const status =
-    input.channel === "VIDEO"
-      ? "SCHEDULED"
-      : input.channel === "CALL" || input.channel === "WALK_IN"
-        ? "COMPLETED"
-        : "DELIVERED";
+    mode === "mock"
+      ? "MOCK_LOGGED"
+      : input.channel === "VIDEO"
+        ? "SCHEDULED"
+        : input.channel === "CALL" || input.channel === "WALK_IN"
+          ? "COMPLETED"
+          : "DELIVERED";
 
   const interaction = await prisma.$transaction(async (tx) => {
     const created = await tx.interaction.create({

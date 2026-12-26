@@ -47,6 +47,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid follow-up payload." }, { status: 400 });
   }
 
+  const student = await prisma.student.findUnique({
+    where: { id: parsed.data.studentId },
+    select: { id: true, assignedToId: true },
+  });
+  if (!student) {
+    return NextResponse.json({ error: "Student not found." }, { status: 404 });
+  }
+  if (ctx.user.role === "COUNSELLOR" && student.assignedToId !== ctx.user.id) {
+    return NextResponse.json(
+      { error: "Access denied: student is assigned to another counsellor." },
+      { status: 403 }
+    );
+  }
+
   const task = await prisma.$transaction(async (tx) => {
     const created = await tx.followUpTask.create({
       data: {
@@ -88,6 +102,24 @@ export async function PATCH(request: Request) {
   const parsed = patchSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid follow-up update." }, { status: 400 });
+  }
+
+  const existing = await prisma.followUpTask.findUnique({
+    where: { id: parsed.data.id },
+    select: { id: true, assignedToId: true, student: { select: { assignedToId: true } } },
+  });
+  if (!existing) {
+    return NextResponse.json({ error: "Follow-up task not found." }, { status: 404 });
+  }
+  if (
+    ctx.user.role === "COUNSELLOR" &&
+    existing.assignedToId !== ctx.user.id &&
+    existing.student.assignedToId !== ctx.user.id
+  ) {
+    return NextResponse.json(
+      { error: "Access denied: follow-up belongs to another counsellor." },
+      { status: 403 }
+    );
   }
 
   const task = await prisma.followUpTask.update({

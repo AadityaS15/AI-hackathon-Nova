@@ -17,7 +17,7 @@ const REASON_COPY: Record<
     title: "Access Blocked — Outside Office Network",
     subtitle: "Your IP address is not in the admin-approved office allowlist.",
     description:
-      "Under EduCRM's Zero-Egress & DPDP Act 2027 controls, student records and staff sign-in are strictly restricted to registered office networks. This blocked attempt has been permanently logged in the tamper-evident audit chain.",
+      "Under EduCRM's Zero-Egress & DPDP Act 2023 controls, student records and staff sign-in are strictly restricted to registered office networks. This blocked attempt has been permanently logged in the tamper-evident audit chain.",
     tone: "red",
     showRegister: false,
   },
@@ -102,7 +102,7 @@ export default async function BlockedPage({
           </div>
           <div>
             <div className="text-sm font-bold tracking-tight text-white">EduCRM Zero-Egress Gate</div>
-            <div className="text-[11px] text-slate-400">DPDP Act 2027 · Hardware & Network Binding</div>
+            <div className="text-[11px] text-slate-400">DPDP Act 2023 · Hardware & Network Binding</div>
           </div>
         </div>
 

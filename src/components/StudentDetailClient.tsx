@@ -759,7 +759,7 @@ export function StudentDetailClient({
           <div className="surface p-4 space-y-2.5">
             <div className="flex items-center gap-1.5 text-[13px] font-semibold">
               <ShieldCheck className="h-4 w-4 text-[#0F766E]" />
-              <span>DPDP Act 2027</span>
+              <span>DPDP Act 2023</span>
             </div>
             <div className="text-[12px] space-y-1 text-[var(--ink-secondary)]">
               <div className="flex justify-between gap-2">

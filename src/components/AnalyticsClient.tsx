@@ -170,7 +170,7 @@ export function AnalyticsClient() {
         </div>
 
         <div className="surface p-4">
-          <h2 className="text-[14px] font-semibold mb-3">DPDP Act 2027 Consent Ledger</h2>
+          <h2 className="text-[14px] font-semibold mb-3">DPDP Act 2023 Consent Ledger</h2>
           <div className="grid grid-cols-2 gap-2.5">
             {data.consent.map((c) => (
               <div

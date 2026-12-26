@@ -38,6 +38,21 @@ const intakeSchema = z.object({
 export async function POST(request: Request) {
   const ipAddress = extractClientIp(request.headers);
 
+  // DB-backed per-IP rate limit (10 submissions/minute)
+  const recentCount = await prisma.auditLog.count({
+    where: {
+      ipAddress,
+      action: { in: ["LEAD_INTAKE", "LEAD_INTAKE_DUPLICATE"] },
+      createdAt: { gte: new Date(Date.now() - 60_000) },
+    },
+  });
+  if (recentCount >= 10) {
+    return NextResponse.json(
+      { error: "Too many enquiries from this IP. Please wait a minute and try again." },
+      { status: 429 }
+    );
+  }
+
   let parsed;
   try {
     parsed = intakeSchema.safeParse(await request.json());
@@ -84,12 +99,14 @@ export async function POST(request: Request) {
       entityId: existing.id,
       metadata: { studentCode: existing.studentCode, source: data.leadSource ?? "Website" },
     });
-    return NextResponse.json({
-      ok: true,
-      duplicate: true,
-      referenceCode: existing.studentCode,
-      message: "Thank you — your enquiry has been linked to your existing admission profile.",
-    });
+    // Uniform response so public intake cannot enumerate existing students or reference codes
+    return NextResponse.json(
+      {
+        ok: true,
+        message: "Thank you — your enquiry has been received. An admission counsellor will connect shortly.",
+      },
+      { status: 201 }
+    );
   }
 
   const assignedToId = await pickCounsellorForLead(data.programInterest);
@@ -159,9 +176,7 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       ok: true,
-      duplicate: false,
-      referenceCode: created.studentCode,
-      message: "Application enquiry received and encrypted. An admission counsellor will connect shortly.",
+      message: "Thank you — your enquiry has been received. An admission counsellor will connect shortly.",
     },
     { status: 201 }
   );

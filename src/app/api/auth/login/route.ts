@@ -16,6 +16,7 @@ import { DEMO_SIM_COOKIE_NAME, isDemoMode, resolveDemoGateInputs } from "@/lib/d
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60_000;
+const DEMO_LOCKOUT_DURATION_MS = 60_000; // Shorter lockout in public demo so published accounts aren't jammed
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -99,11 +100,13 @@ export async function POST(request: Request) {
   if (!verifyPassword(parsed.data.password, user.passwordHash)) {
     const nextAttempts = user.failedLoginAttempts + 1;
     const lockNow = nextAttempts >= MAX_FAILED_ATTEMPTS;
+    const lockMs = isDemoMode() ? DEMO_LOCKOUT_DURATION_MS : LOCKOUT_DURATION_MS;
+    const lockMinutesLabel = isDemoMode() ? "1 minute" : "15 minutes";
     await prisma.user.update({
       where: { id: user.id },
       data: {
         failedLoginAttempts: lockNow ? 0 : nextAttempts,
-        lockedUntil: lockNow ? new Date(Date.now() + LOCKOUT_DURATION_MS) : null,
+        lockedUntil: lockNow ? new Date(Date.now() + lockMs) : null,
       },
     });
     await appendAuditLog({
@@ -118,7 +121,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error: lockNow
-          ? "Account locked for 15 minutes after 5 failed login attempts."
+          ? `Account locked for ${lockMinutesLabel} after 5 failed login attempts.`
           : `Invalid email or password. ${MAX_FAILED_ATTEMPTS - nextAttempts} attempt(s) left before lockout.`,
         locked: lockNow,
       },
