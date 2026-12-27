@@ -13,6 +13,7 @@ import {
 } from "@/lib/crypto";
 import { STUDENT_SAFE_SELECT } from "@/lib/student-projection";
 import { appendAuditLog } from "@/lib/audit";
+import { studentScopeWhere } from "@/lib/scope";
 import { checkAndFlagViewRate } from "@/lib/rate-limit";
 import { pickCounsellorForLead } from "@/lib/allocation";
 import { MAX_PAGE_SIZE, clampPage, clampPageSize, hasRoleLevel } from "@/lib/utils";
@@ -71,12 +72,10 @@ export async function GET(request: Request) {
     );
   }
 
-  const where: Prisma.StudentWhereInput = {};
+  const where: Prisma.StudentWhereInput = { ...studentScopeWhere(ctx) };
 
-  // Role-based scoping: counsellors only see their assigned students
-  if (ctx.user.role === "COUNSELLOR") {
-    where.assignedToId = ctx.user.id;
-  } else if (assignee) {
+  // Optional assignee filter only narrows within the caller's authorized scope
+  if (assignee && ctx.user.role !== "COUNSELLOR") {
     where.assignedToId = assignee === "unassigned" ? null : assignee;
   }
 

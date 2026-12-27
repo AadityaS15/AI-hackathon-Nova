@@ -1,13 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { requirePageAuth } from "@/lib/auth";
 import { appendAuditLog } from "@/lib/audit";
+import { studentScopeWhere } from "@/lib/scope";
 import { WatermarkOverlay } from "@/components/WatermarkOverlay";
 import { PipelineBoardClient } from "@/components/PipelineBoardClient";
 import { ROLE_LABELS } from "@/lib/utils";
 
 export default async function PipelinePage() {
   const ctx = await requirePageAuth();
-  const where = ctx.user.role === "COUNSELLOR" ? { assignedToId: ctx.user.id } : {};
+  const where = studentScopeWhere(ctx);
 
   // Hard-capped at 25 records per policy; every view is logged to the audit chain
   const students = await prisma.student.findMany({

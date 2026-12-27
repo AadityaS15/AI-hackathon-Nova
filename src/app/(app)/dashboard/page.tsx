@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePageAuth } from "@/lib/auth";
+import { appendAuditLog } from "@/lib/audit";
+import { studentScopeWhere, interactionScopeWhere, followUpScopeWhere } from "@/lib/scope";
 import { STUDENT_SAFE_SELECT } from "@/lib/student-projection";
 import { WatermarkOverlay } from "@/components/WatermarkOverlay";
 import { StageBadge, PriorityBadge } from "@/components/Badge";
@@ -20,7 +22,7 @@ import { formatRelativeIST, hasRoleLevel, ROLE_LABELS } from "@/lib/utils";
 export default async function DashboardPage() {
   const ctx = await requirePageAuth();
   const isCounsellor = ctx.user.role === "COUNSELLOR";
-  const scopeWhere = isCounsellor ? { assignedToId: ctx.user.id } : {};
+  const scopeWhere = studentScopeWhere(ctx);
 
   const [
     totalLeads,
@@ -37,7 +39,7 @@ export default async function DashboardPage() {
     prisma.student.count({ where: { ...scopeWhere, stage: "ENROLLED" } }),
     prisma.followUpTask.findMany({
       where: {
-        ...(isCounsellor ? { assignedToId: ctx.user.id } : {}),
+        ...followUpScopeWhere(ctx),
         completed: false,
       },
       orderBy: { dueAt: "asc" },
@@ -53,7 +55,7 @@ export default async function DashboardPage() {
       take: 6,
     }),
     prisma.interaction.findMany({
-      where: isCounsellor ? { student: { assignedToId: ctx.user.id } } : {},
+      where: interactionScopeWhere(ctx),
       orderBy: { createdAt: "desc" },
       take: 6,
       select: {
@@ -71,6 +73,22 @@ export default async function DashboardPage() {
       ? prisma.rateLimitEvent.count({ where: { resolved: false } })
       : Promise.resolve(0),
   ]);
+
+  await appendAuditLog({
+    actorId: ctx.user.id,
+    actorEmail: ctx.user.email,
+    actorRole: ctx.user.role,
+    deviceId: ctx.device?.id ?? null,
+    deviceLabel: ctx.device?.label ?? null,
+    ipAddress: ctx.ipAddress,
+    action: "DASHBOARD_VIEW",
+    entityType: "Student",
+    metadata: {
+      totalLeads,
+      recentStudents: recentStudents.length,
+      recentInteractions: recentInteractions.length,
+    },
+  });
 
   const conv = totalLeads > 0 ? Math.round((enrolledLeads / totalLeads) * 1000) / 10 : 0;
 

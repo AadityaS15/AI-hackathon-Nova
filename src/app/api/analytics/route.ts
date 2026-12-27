@@ -1,10 +1,20 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
+import { appendAuditLog } from "@/lib/audit";
+import {
+  counsellorScopeWhere,
+  interactionScopeWhere,
+  studentScopeWhere,
+} from "@/lib/scope";
 
 export async function GET(request: Request) {
   const auth = await requireApiAuth(request, { minRole: "TEAM_LEAD" });
   if (!auth.ok) return auth.response;
+  const { ctx } = auth;
+  const sScope = studentScopeWhere(ctx);
+  const iScope = interactionScopeWhere(ctx);
+  const cScope = counsellorScopeWhere(ctx);
 
   const [
     totalStudents,
@@ -17,13 +27,13 @@ export async function GET(request: Request) {
     rateFlagCount,
     auditCount,
   ] = await Promise.all([
-    prisma.student.count(),
-    prisma.student.groupBy({ by: ["stage"], _count: { _all: true } }),
-    prisma.student.groupBy({ by: ["leadSource"], _count: { _all: true } }),
-    prisma.interaction.groupBy({ by: ["channel"], _count: { _all: true } }),
-    prisma.student.groupBy({ by: ["consentStatus"], _count: { _all: true } }),
+    prisma.student.count({ where: sScope }),
+    prisma.student.groupBy({ by: ["stage"], where: sScope, _count: { _all: true } }),
+    prisma.student.groupBy({ by: ["leadSource"], where: sScope, _count: { _all: true } }),
+    prisma.interaction.groupBy({ by: ["channel"], where: iScope, _count: { _all: true } }),
+    prisma.student.groupBy({ by: ["consentStatus"], where: sScope, _count: { _all: true } }),
     prisma.user.findMany({
-      where: { role: "COUNSELLOR", active: true },
+      where: { role: "COUNSELLOR", active: true, ...cScope },
       select: {
         id: true,
         name: true,
@@ -77,6 +87,18 @@ export async function GET(request: Request) {
         ? Math.round((c.assignedStudents.length / c._count.assignedStudents) * 100)
         : 0,
   }));
+
+  await appendAuditLog({
+    actorId: ctx.user.id,
+    actorEmail: ctx.user.email,
+    actorRole: ctx.user.role,
+    deviceId: ctx.device?.id ?? null,
+    deviceLabel: ctx.device?.label ?? null,
+    ipAddress: ctx.ipAddress,
+    action: "ANALYTICS_VIEW",
+    entityType: "Analytics",
+    metadata: { totalStudents, teamScoped: ctx.user.role === "TEAM_LEAD" },
+  });
 
   return NextResponse.json({
     totalStudents,

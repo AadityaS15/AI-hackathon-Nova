@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { appendAuditLog } from "@/lib/audit";
+import { canAccessStudent, followUpScopeWhere } from "@/lib/scope";
 
 const createSchema = z.object({
   studentId: z.string().min(4),
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.response;
   const { ctx } = auth;
 
-  const where = ctx.user.role === "COUNSELLOR" ? { assignedToId: ctx.user.id } : {};
+  const where = followUpScopeWhere(ctx);
   const tasks = await prisma.followUpTask.findMany({
     where,
     orderBy: [{ completed: "asc" }, { dueAt: "asc" }],
@@ -32,6 +33,18 @@ export async function GET(request: Request) {
       },
       assignedTo: { select: { name: true } },
     },
+  });
+
+  await appendAuditLog({
+    actorId: ctx.user.id,
+    actorEmail: ctx.user.email,
+    actorRole: ctx.user.role,
+    deviceId: ctx.device?.id ?? null,
+    deviceLabel: ctx.device?.label ?? null,
+    ipAddress: ctx.ipAddress,
+    action: "FOLLOWUP_LIST",
+    entityType: "FollowUpTask",
+    metadata: { returned: tasks.length },
   });
 
   return NextResponse.json({ tasks });
@@ -49,14 +62,14 @@ export async function POST(request: Request) {
 
   const student = await prisma.student.findUnique({
     where: { id: parsed.data.studentId },
-    select: { id: true, assignedToId: true },
+    select: { id: true, assignedToId: true, assignedTo: { select: { teamName: true } } },
   });
   if (!student) {
     return NextResponse.json({ error: "Student not found." }, { status: 404 });
   }
-  if (ctx.user.role === "COUNSELLOR" && student.assignedToId !== ctx.user.id) {
+  if (!canAccessStudent(ctx, student)) {
     return NextResponse.json(
-      { error: "Access denied: student is assigned to another counsellor." },
+      { error: "Access denied: student is outside your authorized scope." },
       { status: 403 }
     );
   }
@@ -106,18 +119,18 @@ export async function PATCH(request: Request) {
 
   const existing = await prisma.followUpTask.findUnique({
     where: { id: parsed.data.id },
-    select: { id: true, assignedToId: true, student: { select: { assignedToId: true } } },
+    select: {
+      id: true,
+      assignedToId: true,
+      student: { select: { assignedToId: true, assignedTo: { select: { teamName: true } } } },
+    },
   });
   if (!existing) {
     return NextResponse.json({ error: "Follow-up task not found." }, { status: 404 });
   }
-  if (
-    ctx.user.role === "COUNSELLOR" &&
-    existing.assignedToId !== ctx.user.id &&
-    existing.student.assignedToId !== ctx.user.id
-  ) {
+  if (!canAccessStudent(ctx, existing.student) && existing.assignedToId !== ctx.user.id) {
     return NextResponse.json(
-      { error: "Access denied: follow-up belongs to another counsellor." },
+      { error: "Access denied: follow-up is outside your authorized scope." },
       { status: 403 }
     );
   }

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Lock, ArrowUpRight, Radio } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requirePageAuth } from "@/lib/auth";
+import { appendAuditLog } from "@/lib/audit";
+import { interactionScopeWhere } from "@/lib/scope";
 import { WatermarkOverlay } from "@/components/WatermarkOverlay";
 import { ChannelBadge, ChannelIcon } from "@/components/ChannelIcon";
 import { CHANNELS, ROLE_LABELS, formatIST } from "@/lib/utils";
@@ -14,7 +16,7 @@ export default async function GatewayHubPage({
   const ctx = await requirePageAuth();
   const sp = await searchParams;
   const activeChannel = sp.channel && CHANNELS.some((c) => c.key === sp.channel) ? sp.channel : "ALL";
-  const scopeWhere = ctx.user.role === "COUNSELLOR" ? { student: { assignedToId: ctx.user.id } } : {};
+  const scopeWhere = interactionScopeWhere(ctx);
 
   const [counts, interactions] = await Promise.all([
     prisma.interaction.groupBy({
@@ -46,6 +48,18 @@ export default async function GatewayHubPage({
       },
     }),
   ]);
+
+  await appendAuditLog({
+    actorId: ctx.user.id,
+    actorEmail: ctx.user.email,
+    actorRole: ctx.user.role,
+    deviceId: ctx.device?.id ?? null,
+    deviceLabel: ctx.device?.label ?? null,
+    ipAddress: ctx.ipAddress,
+    action: "GATEWAY_HUB_VIEW",
+    entityType: "Interaction",
+    metadata: { channel: activeChannel, returned: interactions.length },
+  });
 
   const countMap = new Map(counts.map((c) => [c.channel, c._count._all]));
 

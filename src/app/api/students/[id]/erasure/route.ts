@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { encryptPII } from "@/lib/crypto";
 import { appendAuditLog } from "@/lib/audit";
+import { canAccessStudent } from "@/lib/scope";
 import { isDemoMode } from "@/lib/demo-mode";
 
 /**
@@ -25,7 +26,13 @@ export async function POST(
   const body = (await request.json().catch(() => ({}))) as { confirmShred?: boolean };
   const student = await prisma.student.findUnique({
     where: { id },
-    select: { id: true, studentCode: true, assignedToId: true, consentStatus: true },
+    select: {
+      id: true,
+      studentCode: true,
+      assignedToId: true,
+      assignedTo: { select: { teamName: true } },
+      consentStatus: true,
+    },
   });
 
   if (!student) {
@@ -73,9 +80,9 @@ export async function POST(
     return NextResponse.json({ ok: true, student: erased });
   }
 
-  if (ctx.user.role === "COUNSELLOR" && student.assignedToId !== ctx.user.id) {
+  if (!canAccessStudent(ctx, student)) {
     return NextResponse.json(
-      { error: "Access denied: student is assigned to another counsellor." },
+      { error: "Access denied: student is outside your authorized scope." },
       { status: 403 }
     );
   }
