@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireApiAuth } from "@/lib/auth";
 import { dispatchThroughGateway } from "@/lib/gateway";
 import { prisma } from "@/lib/prisma";
+import { canAccessStudent } from "@/lib/scope";
 
 const sendSchema = z.object({
   studentId: z.string().min(4),
@@ -31,15 +32,15 @@ export async function POST(request: Request) {
     );
   }
 
-  // Scope check for counsellors
-  if (ctx.user.role === "COUNSELLOR") {
+  // Scope check: counsellors own students only; team leads own team only
+  if (ctx.user.role === "COUNSELLOR" || ctx.user.role === "TEAM_LEAD") {
     const s = await prisma.student.findUnique({
       where: { id: parsed.data.studentId },
-      select: { assignedToId: true },
+      select: { assignedToId: true, assignedTo: { select: { teamName: true } } },
     });
-    if (!s || s.assignedToId !== ctx.user.id) {
+    if (!s || !canAccessStudent(ctx, s)) {
       return NextResponse.json(
-        { error: "Access denied: student is not assigned to you." },
+        { error: "Access denied: student is outside your authorized scope." },
         { status: 403 }
       );
     }

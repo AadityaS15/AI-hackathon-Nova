@@ -1,10 +1,22 @@
 import { requirePageAuth } from "@/lib/auth";
+import { appendAuditLog } from "@/lib/audit";
 import { WatermarkOverlay } from "@/components/WatermarkOverlay";
 import { StudentsTableClient } from "@/components/StudentsTableClient";
 import { ROLE_LABELS } from "@/lib/utils";
 
 export default async function StudentsPage() {
   const ctx = await requirePageAuth();
+
+  await appendAuditLog({
+    actorId: ctx.user.id,
+    actorEmail: ctx.user.email,
+    actorRole: ctx.user.role,
+    deviceId: ctx.device?.id ?? null,
+    deviceLabel: ctx.device?.label ?? null,
+    ipAddress: ctx.ipAddress,
+    action: "STUDENTS_PAGE_VIEW",
+    entityType: "Student",
+  });
 
   return (
     <div className="space-y-5 no-copy">

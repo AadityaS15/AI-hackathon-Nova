@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { scrubPII } from "@/lib/crypto";
 import { appendAuditLog } from "@/lib/audit";
+import { canAccessStudent } from "@/lib/scope";
 
 const inboundSchema = z.object({
   studentId: z.string().min(4),
@@ -40,12 +41,13 @@ export async function POST(request: Request) {
       phoneMasked: true,
       emailMasked: true,
       assignedToId: true,
+      assignedTo: { select: { teamName: true } },
     },
   });
   if (!student) {
     return NextResponse.json({ error: "Student not found." }, { status: 404 });
   }
-  if (ctx.user.role === "COUNSELLOR" && student.assignedToId !== ctx.user.id) {
+  if (!canAccessStudent(ctx, student)) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 

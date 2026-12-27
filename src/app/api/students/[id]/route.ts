@@ -5,6 +5,7 @@ import { requireApiAuth } from "@/lib/auth";
 import { STUDENT_SAFE_SELECT } from "@/lib/student-projection";
 import { scrubPII } from "@/lib/crypto";
 import { appendAuditLog } from "@/lib/audit";
+import { canAccessStudent } from "@/lib/scope";
 import { checkAndFlagViewRate } from "@/lib/rate-limit";
 import { hasRoleLevel } from "@/lib/utils";
 
@@ -90,10 +91,10 @@ export async function GET(
     return NextResponse.json({ error: "Student record not found." }, { status: 404 });
   }
 
-  // Counsellors may only open their assigned students
-  if (ctx.user.role === "COUNSELLOR" && student.assignedToId !== ctx.user.id) {
+  // Server-side scoping: counsellors own students only; team leads own team only
+  if (!canAccessStudent(ctx, student)) {
     return NextResponse.json(
-      { error: "Access denied: this student is assigned to another counsellor." },
+      { error: "Access denied: this student is outside your authorized scope." },
       { status: 403 }
     );
   }
@@ -146,14 +147,20 @@ export async function PATCH(
 
   const existing = await prisma.student.findUnique({
     where: { id },
-    select: { id: true, studentCode: true, stage: true, assignedToId: true },
+    select: {
+      id: true,
+      studentCode: true,
+      stage: true,
+      assignedToId: true,
+      assignedTo: { select: { teamName: true } },
+    },
   });
 
   if (!existing) {
     return NextResponse.json({ error: "Student record not found." }, { status: 404 });
   }
 
-  if (ctx.user.role === "COUNSELLOR" && existing.assignedToId !== ctx.user.id) {
+  if (!canAccessStudent(ctx, existing)) {
     return NextResponse.json({ error: "Access denied for this student." }, { status: 403 });
   }
 
